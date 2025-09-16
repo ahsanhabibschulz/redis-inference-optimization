@@ -121,3 +121,131 @@ Some languages already have client libraries that provide support for redis-infe
 
 ## License
 Redis-inference-optimization is licensed under your choice of the Redis Source Available License 2.0 (RSALv2) or the Server Side Public License v1 (SSPLv1).
+
+
+## Custom Build with Different PyTorch Versions and GPU Architectures
+
+This repository has been extended to allow building `redis-inference-optimization` with **custom PyTorch versions** and support for **any NVIDIA GPU architecture**.  
+This flexibility allows you to tailor the build to your hardware setup instead of being restricted to precompiled binaries.  
+
+> **Note:** This setup has been tested with **CUDA 12.6** and **CUDA 12.8**, along with **cuDNN 9.5.0**. The same cuDNN version works reliably with both CUDA versions.
+
+### Repository Changes and Custom Docker Build
+
+In this repository, the following changes have been added to support custom builds:
+
+- A **Dockerfile** has been added that allows building images for **any version of Redis and CUDA**.  
+- This Dockerfile includes only the **PyTorch backend**, which matches our specific requirements and to keep the image size small.  
+- You can now choose **any PyTorch version** for which you want to build the Docker images.
+
+#### Changing PyTorch Version for the Build
+
+You can customize the PyTorch version used in the build process by modifying the `get_deps.sh` script located in the root folder of the project. This allows you to build Docker images with any supported PyTorch release.
+
+**To change the PyTorch & cu version for building:**  
+You can update the value of these variables with your required version.
+```
+PT_VERSION="2.8.0"
+PT_BUILD="c128"  # PyTorch build compatible with CUDA 12.8
+```
+After updating these variables, you can rebuild `redis-inference-optimization` by following the commands described in [step-5 of building](#step-5-building-module).
+
+
+### Prerequisites for building the project & Docker Image
+The prerequisites are the same as the official build process:
+
+- Packages: `git`, `python3`, `make`, `wget`, `g++/clang`, and `unzip`
+- CMake 3.0 or higher
+- CUDA and cuDNN (matching your GPU driver and architecture)
+- Redis v6.0.0 or greater
+- Docker should be installed
+
+### Step 1: Install System Packages and Build Redis
+
+First, install the required packages and build Redis from source:
+
+```
+sudo apt-get update
+sudo apt-get install -y git python3 make wget g++ unzip cmake
+
+wget http://download.redis.io/releases/redis-6.2.6.tar.gz
+tar xzf redis-6.2.6.tar.gz
+cd redis-6.2.6
+make
+sudo make install
+```
+
+### Step 2: Install CUDA Toolkit and cuDNN
+
+To enable GPU support, you need to install **CUDA Toolkit** and **cuDNN**. This guide demonstrates installation using specific versions as examples, but you can choose any version based on your requirements. The installation uses a **local runfile** for CUDA Toolkit and a **local deb package** for cuDNN.
+
+#### Step 2.1: Installing CUDA Toolkit
+
+For example, to install **CUDA 12.8** using the local runfile:  
+
+```
+wget https://developer.download.nvidia.com/compute/cuda/12.8.0/local_installers/cuda_12.8.0_570.86.10_linux.run
+sudo sh cuda_12.8.0_570.86.10_linux.run
+```
+During installation, **accept the license agreement** and **select only the CUDA Toolkit**. No other components are required.
+
+You can browse the archive for CUDA 12.8 or select any other CUDA version as needed:  
+[CUDA 12.8 Download Archive](https://developer.nvidia.com/cuda-12-8-0-download-archive?target_os=Linux&target_arch=x86_64&Distribution=Ubuntu&target_version=24.04&target_type=runfile_local)
+
+#### Step 2.2: Installing cuDNN
+
+For example, to install **cuDNN 9.5.0** using the local deb package, which works with both **CUDA 12.6** and **12.8**:  
+
+```
+wget https://developer.download.nvidia.com/compute/cudnn/9.5.0/local_installers/cudnn-local-repo-ubuntu2404-9.5.0_1.0-1_amd64.deb
+sudo dpkg -i cudnn-local-repo-ubuntu2404-9.5.0_1.0-1_amd64.deb
+sudo cp /var/cudnn-local-repo-ubuntu2404-9.5.0/cudnn-*-keyring.gpg /usr/share/keyrings/
+sudo apt-get update
+sudo apt-get -y install cudnn
+```
+You can browse the archive for cuDNN 9.5.0 or select any other version as needed:  
+[cuDNN 9.5.0 Download Archive](https://developer.nvidia.com/cudnn-9-5-0-download-archive?target_os=Linux&target_arch=x86_64&Distribution=Ubuntu&target_version=24.04&target_type=deb_local)
+
+### Step 3: Get the Source Code
+
+You can obtain the module's source code by cloning the project's repository using git:
+
+```sh
+git clone --recursive https://github.com/ahsanhabibschulz/redis-inference-optimization
+cd redis-inference-optimization
+```
+
+### Step 4: Building Dependencies
+
+To enable GPU support for `redis-inference-optimization`, you can build the backends with GPU capabilities. The repository includes a script to handle downloading and building the necessary libraries.
+
+```
+bash get_deps.sh gpu
+```
+
+### Step 5: Building Module
+
+Run the following command to build `redis-inference-optimization` with GPU support
+
+```
+make -C opt clean ALL=1
+make -C opt GPU=1
+```
+
+### Step 6: Building the Docker Image
+
+Once the `redis-inference-optimization` module has been built, you can create a Docker image using the provided Dockerfile. This Dockerfile supports **custom Redis versions** and **CUDA versions**, with the PyTorch backend included.
+`ARG REDIS_VERSION` and `ARG CUDA_VERSION_TAG` allow selecting the Redis and CUDA versions.
+
+**Example command to build Docker image for Redis 6.0 and CUDA 12.8:**
+
+```
+docker build \
+  --build-arg REDIS_VERSION=6.0 \
+  --build-arg CUDA_TAG=12.8.1-runtime-ubuntu24.04 \
+  -t redisai-gpu:test .
+```
+**Example command to run container from Docker image**
+```
+docker run -d -p 6379:6379 redisai-gpu:test
+```
