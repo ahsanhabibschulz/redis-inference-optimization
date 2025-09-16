@@ -138,6 +138,13 @@ In this repository, the following changes have been added to support custom buil
 - This Dockerfile includes only the **PyTorch backend**, which matches our specific requirements and to keep the image size small.  
 - You can now choose **any PyTorch version** for which you want to build the Docker images.
 
+#### Current PyTorch Version
+
+The current version of `redis-inference-optimization` includes:
+
+- **PyTorch version:** 2.8.0  
+- **PyTorch build:** cu126
+
 #### Changing PyTorch Version for the Build
 
 You can customize the PyTorch version used in the build process by modifying the `get_deps.sh` script located in the root folder of the project. This allows you to build Docker images with any supported PyTorch release.
@@ -221,6 +228,12 @@ To enable GPU support for `redis-inference-optimization`, you can build the back
 
 ```
 bash get_deps.sh gpu
+```
+
+If you make any changes in the `get_deps.sh` file, such as updating the PyTorch build version, you need to run the command with `FORCE=1` to override existing dependencies.
+```
+FORCE=1 bash get_deps.sh gpu
+
 ```
 
 ### Step 5: Building Module
