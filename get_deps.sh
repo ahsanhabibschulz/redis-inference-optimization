@@ -6,7 +6,7 @@ ORT_VERSION="1.11.1"
 DLPACK_VERSION="v0.5_RAI"
 TF_VERSION="2.8.0"
 TFLITE_VERSION="2.0.0"
-PT_VERSION="1.11.0"
+PT_VERSION="2.8.0"
 
 ###### END VERSIONS ######
 
@@ -192,14 +192,14 @@ PT_BUILD=cpu
 if [[ $OS == linux ]]; then
     PT_OS=linux
     if [[ $GPU == 1 ]]; then
-        PT_BUILD=cu113
+        PT_BUILD=cu126
     fi
     if [[ $ARCH == x64 ]]; then
         PT_ARCH=x86_64
     else
         echo "Only x64 is supported currently"
     fi
-    LIBTORCH_ARCHIVE=libtorch-cxx11-abi-shared-with-deps-${PT_VERSION}%2B${PT_BUILD}.zip
+    LIBTORCH_ARCHIVE=libtorch-shared-with-deps-${PT_VERSION}%2B${PT_BUILD}.zip
 
 elif [[ $OS == macos ]]; then
     PT_OS=macos
